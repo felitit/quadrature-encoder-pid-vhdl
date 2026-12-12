@@ -1,0 +1,52 @@
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+secrets.h
+config_local.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*serviceAccount*.json
+google-services.json
+GoogleService-Info.plist
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.log
+~$*
+
+# Build and dependencies
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+work/
+.pio/
+*.o
+*.elf
+*.bin
+*.vcd
+*.fst
+
+# Assistant and agent configuration
+CLAUDE.md
+GEMINI.md
+AGENTS.md
+.claude/
+.agy/
+.cursor/
+.cursorrules
+prompts/
+logs/
+TODO.md

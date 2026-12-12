@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PME — Kapalı Çevrim Simülasyon İzleyici</title>
+<style>
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --border: #d4dce4;
+  --text: #111827;
+  --muted: #4b5563;
+  --accent: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --meas: #0f766e;
+  --ref: #dc2626;
+  --neg: #c2410c;
+  --grid: #e5e7eb;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.app {
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.title-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4px 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  min-width: 170px;
+}
+
+.title-block h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.title-block span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.scenario-group {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.scen-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.scen-btn:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.scen-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.scen-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.scen-btn[aria-pressed="true"] .scen-title {
+  color: var(--accent);
+}
+
+.scen-desc {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.player-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.btn {
+  padding: 4px 10px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  min-width: 68px;
+}
+
+.btn-primary:hover {
+  background: #1e40af;
+  border-color: #1e40af;
+}
+
+.btn-speed[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.speed-group {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.speed-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.time-slider {
+  flex: 1;
+  min-width: 140px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.time-readout {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 96px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.main-grid {
+  display: grid;
+  grid-template-columns: 344px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.panel-note {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+}
+
+.motor-canvas {
+  height: 144px;
+}
+
+.encoder-canvas {
+  height: 82px;
+}
+
+.enc-values {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--text);
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--grid);
+}
+
+.readout-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+.readout-item {
+  display: flex;
+  flex-direction: column;
+  padding: 3px 5px;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 3px;
+  min-width: 0;
+}
+
+.readout-item.wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.readout-item.wide .ro-val {
+  font-size: 11px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.ro-label {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.ro-val {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ro-sub {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.plots-panel {
+  min-height: 0;
+}
+
+.plots-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 430px;
+}
+
+.plots-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.footer-note {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  padding: 2px 4px;
+}
+
+.missing-data {
+  background: #fffbeb;
+  border: 1px solid #d97706;
+  border-radius: 4px;
+  padding: 16px;
+  color: #78350f;
+}
+
+.missing-data h2 {
+  margin: 0 0 6px 0;
+  font-size: 15px;
+}
+
+.missing-data p {
+  margin: 4px 0;
+}
+
+.missing-data code {
+  font-family: var(--mono);
+  background: #fef3c7;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (min-width: 960px) and (min-height: 620px) {
+  html, body {
+    height: 100%;
+  }
+  .app {
+    height: 100vh;
+  }
+  .main-grid {
+    flex: 1;
+    min-height: 0;
+  }
+  .left-col .panel:first-child,
+  .left-col .panel:first-child .canvas-wrap {
+    flex: 1;
+    min-height: 0;
+  }
+  .motor-canvas {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+  .plots-panel {
+    height: 100%;
+  }
+  .plots-wrap {
+    min-height: 0;
+  }
+  .plots-canvas {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 959px) {
+  .scenario-group {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+  .plots-wrap {
+    height: 430px;
+    min-height: 430px;
+  }
+}
+
+@media (max-width: 520px) {
+  .app {
+    padding: 6px 8px;
+  }
+  .title-block {
+    width: 100%;
+  }
+  .scenario-group {
+    grid-template-columns: 1fr;
+  }
+  .player-bar {
+    gap: 6px;
+  }
+  .time-slider {
+    flex: 1 1 100%;
+    min-width: 0;
+    width: 100%;
+    order: 10;
+  }
+  .time-readout {
+    margin-left: auto;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top-bar">
+    <div class="title-block">
+      <h1>PME Simülasyon İzleyici</h1>
+      <span>DC Motor Kapalı Çevrim (10 kHz)</span>
+    </div>
+    <div class="scenario-group" role="group" aria-label="Senaryo seçici">
+      <button type="button" class="scen-btn" data-scenario="1" aria-pressed="true" aria-label="Senaryo 1: Konum adımı">
+        <span class="scen-title">Konum adımı</span>
+        <span class="scen-desc">10 ms'de hedef 1 tura çıkar.</span>
+      </button>
+      <button type="button" class="scen-btn" data-scenario="2" aria-pressed="false" aria-label="Senaryo 2: Hız adımı">
+        <span class="scen-title">Hız adımı</span>
+        <span class="scen-desc">10 ms'de hedef 20 tur/s olur.</span>
+      </button>
+      <button type="button" class="scen-btn" data-scenario="3" aria-pressed="false" aria-label="Senaryo 3: İvme izleme">
+        <span class="scen-title">İvme izleme</span>
+        <span class="scen-desc">önce +150, sonra −150 tur/s² istenir.</span>
+      </button>
+      <button type="button" class="scen-btn" data-scenario="4" aria-pressed="false" aria-label="Senaryo 4: Mod geçişi">
+        <span class="scen-title">Mod geçişi</span>
+        <span class="scen-desc">önce hız, sonra konum kontrolü, sonunda motor kapalı.</span>
+      </button>
+      <button type="button" class="scen-btn" data-scenario="5" aria-pressed="false" aria-label="Senaryo 5: Üçü birlikte">
+        <span class="scen-title">Üçü birlikte</span>
+        <span class="scen-desc">üç PID aynı anda: 3 tur, 15 tur/s, ±150 tur/s².</span>
+      </button>
+      <button type="button" class="scen-btn" data-scenario="6" aria-pressed="false" aria-label="Senaryo 6: Üçü birlikte + yük">
+        <span class="scen-title">Üçü birlikte + yük</span>
+        <span class="scen-desc">aynı hareket, 150–250 ms'de motora yük biner.</span>
+      </button>
+    </div>
+  </header>
+
+  <section id="no-data-msg" class="missing-data hidden" role="alert">
+    <h2>Simülasyon verisi bulunamadı</h2>
+    <p>Bu şablon dosyasında gömülü veri yok. İzlenebilir sayfayı üretmek için proje kökünde şu adımları çalıştırın:</p>
+    <p><code>bash tools/sim.sh top tb_top sim/top.f</code>, <code>bash tools/sim.sh top tb_top_all sim/top_all.f</code> ve ardından <code>python tools/build_viewer.py</code></p>
+    <p>Üretilen <code>docs/simulasyon.html</code> dosyasını tarayıcıda açın.</p>
+  </section>
+
+  <section id="player-bar" class="player-bar" aria-label="Oynatıcı kontrolleri">
+    <button type="button" id="btn-play" class="btn btn-primary" aria-label="Oynat veya durdur">Oynat</button>
+    <button type="button" id="btn-reset" class="btn" aria-label="Başa al">Başa al</button>
+    <input type="range" id="time-slider" class="time-slider" min="0" max="0.35" step="0.0001" value="0" aria-label="Zaman kaydırıcısı">
+    <div class="speed-group" role="group" aria-label="Oynatma hızı">
+      <span class="speed-label">Hız:</span>
+      <button type="button" class="btn btn-speed" data-speed="1" aria-pressed="false" aria-label="Hız 1 bölü 1">1/1</button>
+      <button type="button" class="btn btn-speed" data-speed="0.1" aria-pressed="true" aria-label="Hız 1 bölü 10">1/10</button>
+      <button type="button" class="btn btn-speed" data-speed="0.02" aria-pressed="false" aria-label="Hız 1 bölü 50">1/50</button>
+    </div>
+    <span id="time-readout" class="time-readout" aria-live="off">t = 0.0 ms</span>
+  </section>
+
+  <main id="workspace" class="main-grid">
+    <div class="left-col">
+      <section class="panel" aria-label="Motor görünümü">
+        <div class="panel-head">
+          <span class="panel-title">Motor Mili ve Komut</span>
+          <span class="panel-note">±1.0 = ±12 V</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="motor-canvas" class="motor-canvas" aria-label="Dönen motor mili ve komut çubuğu"></canvas>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Encoder A ve B sinyalleri">
+        <div class="panel-head">
+          <span class="panel-title">Encoder A/B</span>
+          <span class="panel-note">konumdan hesaplanır</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="encoder-canvas" class="encoder-canvas" aria-label="Anlık konum çevresindeki A ve B kare dalgaları"></canvas>
+        </div>
+        <div class="enc-values">
+          <span id="enc-ab-text">A = 0, B = 0</span>
+          <span id="enc-cnt-text">c = 0 (faz 0)</span>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Sayısal göstergeler">
+        <div class="panel-head">
+          <span class="panel-title">Anlık Değerler</span>
+          <span class="panel-note" id="mode-badge">Mod: —</span>
+        </div>
+        <div class="readout-grid">
+          <div class="readout-item wide">
+            <span class="ro-label" id="ref-label">Referans</span>
+            <span class="ro-val" id="ref-val">—</span>
+          </div>
+          <div class="readout-item">
+            <span class="ro-label">Konum [tur]</span>
+            <span class="ro-val" id="pos-val">0.0000</span>
+            <span class="ro-sub" id="plant-pos-val">plant: 0.0000</span>
+          </div>
+          <div class="readout-item">
+            <span class="ro-label">Hız [tur/s]</span>
+            <span class="ro-val" id="vel-val">0.00</span>
+            <span class="ro-sub" id="plant-vel-val">plant: 0.00</span>
+          </div>
+          <div class="readout-item">
+            <span class="ro-label">İvme [tur/s²]</span>
+            <span class="ro-val" id="acc-val">0.0</span>
+          </div>
+          <div class="readout-item">
+            <span class="ro-label">Komut u [–] / Gerilim</span>
+            <span class="ro-val" id="ucmd-val">0.000 / 0.00 V</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel plots-panel" aria-label="Zaman grafikleri">
+      <div class="panel-head">
+        <span class="panel-title">Zaman Grafikleri</span>
+        <span class="panel-note">Tıkla veya sürükle: zamana git</span>
+      </div>
+      <div class="canvas-wrap plots-wrap">
+        <canvas id="plots-canvas" class="plots-canvas" aria-label="Referans, ölçüm ve motor komutu grafikleri"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-note">
+    Veri: NVC ile koşulan VHDL kapalı çevrim simülasyonu (tb_top). Bu sayfa kaydı oynatır, simülasyonu yeniden hesaplamaz.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SIM_DATA = /*__SIM_DATA__*/null;
+
+  var MODE_NAMES = {
+    "00": "Kapalı (00)",
+    "01": "Konum (01)",
+    "10": "Hız (10)",
+    "11": "İvme (11)",
+    "ALL": "Üçü birlikte"
+  };
+
+  var MODE_STYLES = {
+    "00": { fill: "rgba(107, 114, 128, 0.09)", label: "Kapalı (00)" },
+    "01": { fill: "rgba(5, 150, 105, 0.07)", label: "Konum (01)" },
+    "10": { fill: "rgba(37, 99, 235, 0.07)", label: "Hız (10)" },
+    "11": { fill: "rgba(217, 119, 6, 0.08)", label: "İvme (11)" },
+    "ALL": { fill: "rgba(124, 58, 237, 0.07)", label: "Üçü birlikte" }
+  };
+
+  var AB_TABLE = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1]
+  ];
+
+  var state = {
+    scenId: "1",
+    t: 0,
+    tMax: 0.35,
+    playing: false,
+    speed: 0.1,
+    lastFrameMs: 0,
+    rafId: 0,
+    scrubbing: false,
+    plotsDirty: true,
+    layout: null
+  };
+
+  var els = {
+    noData: document.getElementById("no-data-msg"),
+    playerBar: document.getElementById("player-bar"),
+    workspace: document.getElementById("workspace"),
+    scenBtns: document.querySelectorAll(".scen-btn"),
+    speedBtns: document.querySelectorAll(".btn-speed"),
+    btnPlay: document.getElementById("btn-play"),
+    btnReset: document.getElementById("btn-reset"),
+    slider: document.getElementById("time-slider"),
+    timeReadout: document.getElementById("time-readout"),
+    motorCanvas: document.getElementById("motor-canvas"),
+    encoderCanvas: document.getElementById("encoder-canvas"),
+    plotsCanvas: document.getElementById("plots-canvas"),
+    encAbText: document.getElementById("enc-ab-text"),
+    encCntText: document.getElementById("enc-cnt-text"),
+    modeBadge: document.getElementById("mode-badge"),
+    refLabel: document.getElementById("ref-label"),
+    refVal: document.getElementById("ref-val"),
+    posVal: document.getElementById("pos-val"),
+    plantPosVal: document.getElementById("plant-pos-val"),
+    velVal: document.getElementById("vel-val"),
+    plantVelVal: document.getElementById("plant-vel-val"),
+    accVal: document.getElementById("acc-val"),
+    ucmdVal: document.getElementById("ucmd-val")
+  };
+
+  var offBg = document.createElement("canvas");
+  var offFg = document.createElement("canvas");
+
+  function getScenario(id) {
+    if (!SIM_DATA || typeof SIM_DATA !== "object") {
+      return null;
+    }
+    return SIM_DATA[id] || null;
+  }
+
+  function hasValidData() {
+    var s = getScenario("1");
+    return Boolean(s && Array.isArray(s.t) && s.t.length > 0);
+  }
+
+  function findSampleIndex(tArr, t) {
+    var lo = 0;
+    var hi = tArr.length - 1;
+    if (hi < 0 || t <= tArr[0]) {
+      return 0;
+    }
+    if (t >= tArr[hi]) {
+      return hi;
+    }
+    while (lo + 1 < hi) {
+      var mid = (lo + hi) >> 1;
+      if (tArr[mid] <= t) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+
+  function sampleAt(scen, t) {
+    var n = scen.t.length;
+    var idx = findSampleIndex(scen.t, t);
+    var nextIdx = idx + 1 < n ? idx + 1 : idx;
+    var alpha = 0;
+    if (nextIdx > idx && t > scen.t[idx]) {
+      var dt = scen.t[nextIdx] - scen.t[idx];
+      if (dt > 0) {
+        alpha = Math.min(1, Math.max(0, (t - scen.t[idx]) / dt));
+      }
+    }
+    return {
+      idx: idx,
+      mode: scen.mode[idx],
+      posRef: scen.pos_ref[idx],
+      velRef: scen.vel_ref[idx],
+      accRef: scen.acc_ref[idx],
+      posMeas: scen.pos_meas[idx],
+      velMeas: scen.vel_meas[idx],
+      accMeas: scen.acc_meas[idx],
+      plantPos: scen.plant_pos[idx] + alpha * (scen.plant_pos[nextIdx] - scen.plant_pos[idx]),
+      plantVel: scen.plant_vel[idx] + alpha * (scen.plant_vel[nextIdx] - scen.plant_vel[idx]),
+      uCmd: scen.u_cmd[idx]
+    };
+  }
+
+  function resizeCanvas(canvas) {
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.max(1, Math.floor(rect.width));
+    var h = Math.max(1, Math.floor(rect.height));
+    var dpr = window.devicePixelRatio || 1;
+    var targetW = Math.round(w * dpr);
+    var targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h, dpr: dpr };
+  }
+
+  function arrayMinMax(arr, initMin, initMax) {
+    var minV = initMin;
+    var maxV = initMax;
+    for (var i = 0; i < arr.length; i++) {
+      var v = arr[i];
+      if (v < minV) {
+        minV = v;
+      }
+      if (v > maxV) {
+        maxV = v;
+      }
+    }
+    return [minV, maxV];
+  }
+
+  function niceTicks(minVal, maxVal, targetCount) {
+    if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
+      return { min: -1, max: 1, ticks: [-1, 0, 1], step: 1 };
+    }
+    var span = maxVal - minVal;
+    if (span < 1e-6) {
+      var center = (minVal + maxVal) * 0.5;
+      minVal = center - 0.5;
+      maxVal = center + 0.5;
+      span = 1.0;
+    }
+    var pad = span * 0.08;
+    var lo = minVal - pad;
+    var hi = maxVal + pad;
+    var rawStep = (hi - lo) / Math.max(2, targetCount);
+    var mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    var norm = rawStep / mag;
+    var step;
+    if (norm <= 1.5) {
+      step = 1 * mag;
+    } else if (norm <= 3) {
+      step = 2 * mag;
+    } else if (norm <= 7) {
+      step = 5 * mag;
+    } else {
+      step = 10 * mag;
+    }
+    var tickLo = Math.floor(lo / step) * step;
+    var tickHi = Math.ceil(hi / step) * step;
+    var ticks = [];
+    var count = Math.round((tickHi - tickLo) / step);
+    for (var i = 0; i <= count && i < 20; i++) {
+      var v = tickLo + i * step;
+      if (Math.abs(v) < step * 1e-9) {
+        v = 0;
+      }
+      ticks.push(v);
+    }
+    return { min: tickLo, max: tickHi, ticks: ticks, step: step };
+  }
+
+  function formatTick(val, step) {
+    if (val === 0) {
+      return "0";
+    }
+    var dec = step >= 1 ? 0 : Math.min(4, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)));
+    return val.toFixed(dec);
+  }
+
+  function computeModeRegions(tArr, modeArr) {
+    var regions = [];
+    if (!tArr.length) {
+      return regions;
+    }
+    var cur = modeArr[0];
+    var startT = 0;
+    for (var i = 1; i < modeArr.length; i++) {
+      if (modeArr[i] !== cur) {
+        var boundary = (tArr[i - 1] + tArr[i]) * 0.5;
+        regions.push({ mode: cur, startT: startT, endT: boundary });
+        cur = modeArr[i];
+        startT = boundary;
+      }
+    }
+    regions.push({ mode: cur, startT: startT, endT: tArr[tArr.length - 1] });
+    return regions;
+  }
+
+  function makeRefMeasSeries(refArr, measArr, refLabel, measLabel) {
+    return [
+      {
+        data: refArr,
+        label: refLabel,
+        color: "#dc2626",
+        dimColor: "rgba(220, 38, 38, 0.25)",
+        width: 1.75,
+        dimWidth: 1.5,
+        dashed: true,
+        dotRadius: 2.5
+      },
+      {
+        data: measArr,
+        label: measLabel,
+        color: "#0f766e",
+        dimColor: "rgba(15, 118, 110, 0.24)",
+        width: 1.85,
+        dimWidth: 1.6,
+        dashed: false,
+        dotRadius: 3
+      }
+    ];
+  }
+
+  function makeSingleSeries(measArr, measLabel) {
+    return [
+      {
+        data: measArr,
+        label: measLabel,
+        color: "#0f766e",
+        dimColor: "rgba(15, 118, 110, 0.24)",
+        width: 1.85,
+        dimWidth: 1.6,
+        dashed: false,
+        dotRadius: 3
+      }
+    ];
+  }
+
+  function getPlotConfigs(scenId, scen) {
+    var configs;
+    var uScale = { min: -1.1, max: 1.1, ticks: [-1, -0.5, 0, 0.5, 1], step: 0.5 };
+
+    if (scenId === "5" || scenId === "6") {
+      var uSeries = [];
+      if (scen.u_pos) {
+        uSeries.push({
+          data: scen.u_pos,
+          label: "u_pos",
+          color: "#1d4ed8",
+          dimColor: "rgba(29, 78, 216, 0.22)",
+          width: 1.15,
+          dimWidth: 1.0,
+          dashed: false,
+          dotRadius: 2.2
+        });
+      }
+      if (scen.u_vel) {
+        uSeries.push({
+          data: scen.u_vel,
+          label: "u_vel",
+          color: "#d97706",
+          dimColor: "rgba(217, 119, 6, 0.24)",
+          width: 1.15,
+          dimWidth: 1.0,
+          dashed: false,
+          dotRadius: 2.2
+        });
+      }
+      if (scen.u_acc) {
+        uSeries.push({
+          data: scen.u_acc,
+          label: "u_acc",
+          color: "#0f766e",
+          dimColor: "rgba(15, 118, 110, 0.22)",
+          width: 1.15,
+          dimWidth: 1.0,
+          dashed: false,
+          dotRadius: 2.2
+        });
+      }
+      uSeries.push({
+        data: scen.u_cmd,
+        label: "u_cmd",
+        color: "#111827",
+        dimColor: "rgba(17, 24, 39, 0.25)",
+        width: 2.1,
+        dimWidth: 1.75,
+        dashed: false,
+        dotRadius: 3
+      });
+
+      configs = [
+        { title: "Konum [tur]", series: makeRefMeasSeries(scen.pos_ref, scen.pos_meas, "pos_ref", "pos_meas") },
+        { title: "Hız [tur/s]", series: makeRefMeasSeries(scen.vel_ref, scen.vel_meas, "vel_ref", "vel_meas") },
+        { title: "İvme [tur/s²]", series: makeRefMeasSeries(scen.acc_ref, scen.acc_meas, "acc_ref", "acc_meas") },
+        { title: "Komutlar [–]", series: uSeries, fixedScale: uScale }
+      ];
+    } else {
+      var p1, p2;
+      if (scenId === "1" || scenId === "4") {
+        p1 = { title: "Konum [tur]", series: makeRefMeasSeries(scen.pos_ref, scen.pos_meas, "pos_ref", "pos_meas") };
+        p2 = { title: "Hız [tur/s]", series: makeSingleSeries(scen.vel_meas, "vel_meas") };
+      } else if (scenId === "2") {
+        p1 = { title: "Hız [tur/s]", series: makeRefMeasSeries(scen.vel_ref, scen.vel_meas, "vel_ref", "vel_meas") };
+        p2 = { title: "Konum [tur]", series: makeSingleSeries(scen.pos_meas, "pos_meas") };
+      } else {
+        p1 = { title: "İvme [tur/s²]", series: makeRefMeasSeries(scen.acc_ref, scen.acc_meas, "acc_ref", "acc_meas") };
+        p2 = { title: "Hız [tur/s]", series: makeSingleSeries(scen.vel_meas, "vel_meas") };
+      }
+      var p3 = { title: "Komut u [–]", series: makeSingleSeries(scen.u_cmd, "u_cmd"), fixedScale: uScale };
+      configs = [p1, p2, p3];
+    }
+
+    for (var i = 0; i < configs.length; i++) {
+      var cfg = configs[i];
+      if (cfg.fixedScale) {
+        cfg.scale = cfg.fixedScale;
+      } else {
+        var mm = [Infinity, -Infinity];
+        for (var s = 0; s < cfg.series.length; s++) {
+          mm = arrayMinMax(cfg.series[s].data, mm[0], mm[1]);
+        }
+        cfg.scale = niceTicks(mm[0], mm[1], 4);
+      }
+    }
+    return configs;
+  }
+
+  function strokeSeries(ctx, tArr, yArr, plotX, plotY, plotW, plotH, tMax, scale, dashed) {
+    var ySpan = scale.max - scale.min;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(plotX, plotY, plotW, plotH);
+    ctx.clip();
+    ctx.beginPath();
+    if (dashed) {
+      ctx.setLineDash([5, 4]);
+    } else {
+      ctx.setLineDash([]);
+    }
+    for (var i = 0; i < tArr.length; i++) {
+      var x = plotX + (tArr[i] / tMax) * plotW;
+      var y = plotY + (1 - (yArr[i] - scale.min) / ySpan) * plotH;
+      if (i === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawLegend(ctx, xRight, yTop, cfg) {
+    ctx.save();
+    ctx.font = "11px system-ui, -apple-system, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+
+    var items = cfg.series;
+
+    var padX = 6;
+    var lineW = 14;
+    var gap = 9;
+    var totalW = padX * 2;
+    for (var i = 0; i < items.length; i++) {
+      totalW += lineW + 4 + ctx.measureText(items[i].label).width;
+      if (i > 0) {
+        totalW += gap;
+      }
+    }
+
+    var boxX = xRight - totalW - 4;
+    var boxY = yTop + 3;
+    var boxH = 18;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.strokeStyle = "#d4dce4";
+    ctx.lineWidth = 1;
+    ctx.fillRect(boxX, boxY, totalW, boxH);
+    ctx.strokeRect(boxX, boxY, totalW, boxH);
+
+    var curX = boxX + padX;
+    var midY = boxY + boxH * 0.5;
+    for (var j = 0; j < items.length; j++) {
+      var it = items[j];
+      ctx.strokeStyle = it.color;
+      ctx.lineWidth = it.width;
+      ctx.setLineDash(it.dashed ? [4, 3] : []);
+      ctx.beginPath();
+      ctx.moveTo(curX, midY);
+      ctx.lineTo(curX + lineW, midY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      curX += lineW + 4;
+      ctx.fillStyle = "#111827";
+      ctx.fillText(it.label, curX, midY);
+      curX += ctx.measureText(it.label).width + gap;
+    }
+    ctx.restore();
+  }
+
+  function rebuildPlotLayers(w, h, dpr) {
+    var scen = getScenario(state.scenId);
+    if (!scen) {
+      return;
+    }
+
+    var marginLeft = 56;
+    var marginRight = 14;
+    var marginTop = 18;
+    var marginBottom = 30;
+    var gap = 18;
+    var configs = getPlotConfigs(state.scenId, scen);
+    var nPlots = configs.length;
+    var plotW = Math.max(40, w - marginLeft - marginRight);
+    var plotH = Math.max(36, Math.floor((h - marginTop - marginBottom - (nPlots - 1) * gap) / nPlots));
+    var tMax = Math.max(1e-6, scen.t[scen.t.length - 1]);
+    var regions = computeModeRegions(scen.t, scen.mode);
+    var xTicks = niceTicks(0, tMax * 1000, Math.max(4, Math.floor(plotW / 90)));
+
+    var pxW = Math.round(w * dpr);
+    var pxH = Math.round(h * dpr);
+    offBg.width = pxW;
+    offBg.height = pxH;
+    offFg.width = pxW;
+    offFg.height = pxH;
+
+    var bg = offBg.getContext("2d");
+    var fg = offFg.getContext("2d");
+    bg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fg.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    bg.clearRect(0, 0, w, h);
+    fg.clearRect(0, 0, w, h);
+    bg.fillStyle = "#ffffff";
+    bg.fillRect(0, 0, w, h);
+
+    var rects = [];
+    for (var p = 0; p < nPlots; p++) {
+      var py = marginTop + p * (plotH + gap);
+      var cfg = configs[p];
+      rects.push({ x: marginLeft, y: py, w: plotW, h: plotH, cfg: cfg });
+
+      if (regions.length > 1) {
+        for (var r = 0; r < regions.length; r++) {
+          var reg = regions[r];
+          var rx0 = marginLeft + (reg.startT / tMax) * plotW;
+          var rx1 = marginLeft + (reg.endT / tMax) * plotW;
+          var st = MODE_STYLES[reg.mode] || MODE_STYLES["00"];
+          bg.fillStyle = st.fill;
+          bg.fillRect(rx0, py, rx1 - rx0, plotH);
+
+          if (r > 0) {
+            bg.save();
+            bg.strokeStyle = "#94a3b8";
+            bg.lineWidth = 1;
+            bg.setLineDash([3, 3]);
+            bg.beginPath();
+            bg.moveTo(rx0, py);
+            bg.lineTo(rx0, py + plotH);
+            bg.stroke();
+            bg.restore();
+          }
+
+          if (p === 0 && (rx1 - rx0) > 42) {
+            bg.fillStyle = "#334155";
+            bg.font = "600 10.5px system-ui, -apple-system, sans-serif";
+            bg.textAlign = "center";
+            bg.textBaseline = "top";
+            bg.fillText(st.label, (rx0 + rx1) * 0.5, py + 4);
+          }
+        }
+      }
+
+      if (state.scenId === "6" && tMax >= 0.15) {
+        var lx0 = marginLeft + (0.15 / tMax) * plotW;
+        var lx1 = marginLeft + (Math.min(0.25, tMax) / tMax) * plotW;
+        bg.fillStyle = "rgba(217, 119, 6, 0.11)";
+        bg.fillRect(lx0, py, lx1 - lx0, plotH);
+        bg.save();
+        bg.strokeStyle = "#d97706";
+        bg.lineWidth = 1;
+        bg.setLineDash([3, 3]);
+        bg.beginPath();
+        bg.moveTo(lx0, py);
+        bg.lineTo(lx0, py + plotH);
+        bg.moveTo(lx1, py);
+        bg.lineTo(lx1, py + plotH);
+        bg.stroke();
+        bg.restore();
+        if (lx1 - lx0 > 24) {
+          bg.fillStyle = "#92400e";
+          bg.font = "600 10.5px system-ui, -apple-system, sans-serif";
+          bg.textAlign = "center";
+          bg.textBaseline = "top";
+          bg.fillText("yük", (lx0 + lx1) * 0.5, py + 3);
+        }
+      }
+
+      bg.strokeStyle = "#e5e7eb";
+      bg.lineWidth = 1;
+      for (var xt = 0; xt < xTicks.ticks.length; xt++) {
+        var tv = xTicks.ticks[xt];
+        if (tv < 0 || tv > tMax * 1000 + 1e-6) {
+          continue;
+        }
+        var gx = marginLeft + ((tv / 1000) / tMax) * plotW;
+        bg.beginPath();
+        bg.moveTo(gx, py);
+        bg.lineTo(gx, py + plotH);
+        bg.stroke();
+      }
+
+      var ySpan = cfg.scale.max - cfg.scale.min;
+      bg.font = "10.5px ui-monospace, Consolas, monospace";
+      bg.textAlign = "right";
+      bg.textBaseline = "middle";
+      for (var yt = 0; yt < cfg.scale.ticks.length; yt++) {
+        var yVal = cfg.scale.ticks[yt];
+        var gy = py + (1 - (yVal - cfg.scale.min) / ySpan) * plotH;
+        if (gy < py - 1 || gy > py + plotH + 1) {
+          continue;
+        }
+        bg.strokeStyle = yVal === 0 ? "#cbd5e1" : "#e5e7eb";
+        bg.beginPath();
+        bg.moveTo(marginLeft, gy);
+        bg.lineTo(marginLeft + plotW, gy);
+        bg.stroke();
+        bg.fillStyle = "#4b5563";
+        bg.fillText(formatTick(yVal, cfg.scale.step), marginLeft - 5, gy);
+      }
+
+      bg.strokeStyle = "#94a3b8";
+      bg.lineWidth = 1;
+      bg.strokeRect(marginLeft, py, plotW, plotH);
+
+      bg.fillStyle = "#111827";
+      bg.font = "600 11px system-ui, -apple-system, sans-serif";
+      bg.textAlign = "left";
+      bg.textBaseline = "bottom";
+      bg.fillText(cfg.title, marginLeft + 2, py - 2);
+
+      for (var s = 0; s < cfg.series.length; s++) {
+        var ser = cfg.series[s];
+        bg.strokeStyle = ser.dimColor;
+        bg.lineWidth = ser.dimWidth;
+        strokeSeries(bg, scen.t, ser.data, marginLeft, py, plotW, plotH, tMax, cfg.scale, ser.dashed);
+
+        fg.strokeStyle = ser.color;
+        fg.lineWidth = ser.width;
+        strokeSeries(fg, scen.t, ser.data, marginLeft, py, plotW, plotH, tMax, cfg.scale, ser.dashed);
+      }
+
+      drawLegend(bg, marginLeft + plotW, py, cfg);
+    }
+
+    var bottomY = marginTop + (nPlots - 1) * (plotH + gap) + plotH;
+    bg.fillStyle = "#4b5563";
+    bg.font = "10.5px ui-monospace, Consolas, monospace";
+    bg.textAlign = "center";
+    bg.textBaseline = "top";
+    for (var i = 0; i < xTicks.ticks.length; i++) {
+      var ms = xTicks.ticks[i];
+      if (ms < 0 || ms > tMax * 1000 + 1e-6) {
+        continue;
+      }
+      var tx = marginLeft + ((ms / 1000) / tMax) * plotW;
+      bg.strokeStyle = "#64748b";
+      bg.beginPath();
+      bg.moveTo(tx, bottomY);
+      bg.lineTo(tx, bottomY + 4);
+      bg.stroke();
+      bg.fillText(formatTick(ms, xTicks.step), tx, bottomY + 5);
+    }
+    bg.fillStyle = "#111827";
+    bg.font = "600 11px system-ui, -apple-system, sans-serif";
+    bg.fillText("Zaman [ms]", marginLeft + plotW * 0.5, bottomY + 17);
+
+    state.layout = {
+      w: w,
+      h: h,
+      dpr: dpr,
+      plotX: marginLeft,
+      plotW: plotW,
+      tMax: tMax,
+      rects: rects
+    };
+    state.plotsDirty = false;
+  }
+
+  function renderPlots(scen, smp) {
+    var info = resizeCanvas(els.plotsCanvas);
+    if (
+      state.plotsDirty ||
+      !state.layout ||
+      state.layout.w !== info.w ||
+      state.layout.h !== info.h ||
+      state.layout.dpr !== info.dpr
+    ) {
+      rebuildPlotLayers(info.w, info.h, info.dpr);
+    }
+    var layout = state.layout;
+    if (!layout) {
+      return;
+    }
+
+    var ctx = info.ctx;
+    var cursorX = layout.plotX + (state.t / layout.tMax) * layout.plotW;
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(offBg, 0, 0);
+    var clipPxW = Math.max(0, Math.round(cursorX * info.dpr));
+    if (clipPxW > 0) {
+      ctx.beginPath();
+      ctx.rect(0, 0, clipPxW, Math.round(info.h * info.dpr));
+      ctx.clip();
+      ctx.drawImage(offFg, 0, 0);
+    }
+    ctx.restore();
+
+    var yTop = layout.rects[0].y;
+    var lastRect = layout.rects[layout.rects.length - 1];
+    var yBot = lastRect.y + lastRect.h;
+    ctx.strokeStyle = "#1d4ed8";
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(cursorX, yTop);
+    ctx.lineTo(cursorX, yBot);
+    ctx.stroke();
+
+    for (var p = 0; p < layout.rects.length; p++) {
+      var r = layout.rects[p];
+      var ySpan = r.cfg.scale.max - r.cfg.scale.min;
+      for (var s = 0; s < r.cfg.series.length; s++) {
+        var ser = r.cfg.series[s];
+        var val = ser.data[smp.idx];
+        var dy = r.y + (1 - (val - r.cfg.scale.min) / ySpan) * r.h;
+        if (dy >= r.y && dy <= r.y + r.h) {
+          ctx.fillStyle = ser.color;
+          ctx.beginPath();
+          ctx.arc(cursorX, dy, ser.dotRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  function renderMotor(smp) {
+    var info = resizeCanvas(els.motorCanvas);
+    var ctx = info.ctx;
+    var w = info.w;
+    var h = info.h;
+    ctx.clearRect(0, 0, w, h);
+
+    var barZoneH = 40;
+    var dialH = Math.max(40, h - barZoneH);
+    var cx = w * 0.5;
+    var cy = dialH * 0.5 - 3;
+    var radius = Math.max(24, Math.min(w * 0.38, (dialH - 28) * 0.5));
+
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (var q = 0; q < 4; q++) {
+      var qa = q * (Math.PI * 0.5) - Math.PI * 0.5;
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(qa) * (radius + 2), cy + Math.sin(qa) * (radius + 2));
+      ctx.lineTo(cx + Math.cos(qa) * (radius + 8), cy + Math.sin(qa) * (radius + 8));
+      ctx.stroke();
+    }
+
+    var showTarget = smp.mode === "01" || smp.mode === "ALL";
+    if (showTarget) {
+      var refAng = smp.posRef * Math.PI * 2 - Math.PI * 0.5;
+      var tx = cx + Math.cos(refAng) * (radius + 9);
+      var ty = cy + Math.sin(refAng) * (radius + 9);
+      ctx.save();
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(refAng) * (radius + 4), cy + Math.sin(refAng) * (radius + 4));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.arc(tx, ty, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = "#f1f5f9";
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    var rotorAng = smp.plantPos * Math.PI * 2 - Math.PI * 0.5;
+    var rx = cx + Math.cos(rotorAng) * (radius - 3);
+    var ry = cy + Math.sin(rotorAng) * (radius - 3);
+    ctx.strokeStyle = "#1d4ed8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(rx, ry);
+    ctx.stroke();
+
+    ctx.fillStyle = "#1d4ed8";
+    ctx.beginPath();
+    ctx.arc(rx, ry, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#4b5563";
+    ctx.font = "11px ui-monospace, Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(smp.plantPos.toFixed(3) + " tur", 4, 4);
+    if (showTarget) {
+      ctx.fillStyle = "#dc2626";
+      ctx.textAlign = "right";
+      ctx.fillText("Hedef: " + smp.posRef.toFixed(2), w - 4, 4);
+    }
+
+    var pad = 16;
+    var barW = Math.max(60, w - pad * 2);
+    var barH = 12;
+    var barX = pad;
+    var barY = dialH + 14;
+    var midX = barX + barW * 0.5;
+
+    ctx.fillStyle = "#f1f5f9";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.strokeRect(barX, barY, barW, barH);
+
+    var uClamped = Math.max(-1, Math.min(1, smp.uCmd));
+    var fillW = Math.abs(uClamped) * (barW * 0.5);
+    ctx.fillStyle = uClamped >= 0 ? "#0f766e" : "#c2410c";
+    if (uClamped >= 0) {
+      ctx.fillRect(midX, barY + 1, fillW, barH - 2);
+    } else {
+      ctx.fillRect(midX - fillW, barY + 1, fillW, barH - 2);
+    }
+
+    ctx.strokeStyle = "#334155";
+    ctx.beginPath();
+    ctx.moveTo(midX, barY - 2);
+    ctx.lineTo(midX, barY + barH + 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#4b5563";
+    ctx.font = "10.5px ui-monospace, Consolas, monospace";
+    ctx.textBaseline = "bottom";
+    ctx.textAlign = "left";
+    ctx.fillText("-1 (-12 V)", barX, barY - 2);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#111827";
+    ctx.fillText("u=" + uClamped.toFixed(2) + " (" + (uClamped * 12).toFixed(1) + " V)", midX, barY - 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#4b5563";
+    ctx.fillText("+1 (+12 V)", barX + barW, barY - 2);
+  }
+
+  function renderEncoder(smp) {
+    var info = resizeCanvas(els.encoderCanvas);
+    var ctx = info.ctx;
+    var w = info.w;
+    var h = info.h;
+    ctx.clearRect(0, 0, w, h);
+
+    var cFloat = smp.plantPos * 4096;
+    var c = Math.floor(cFloat);
+    var ph = ((c % 4) + 4) % 4;
+    var abNow = AB_TABLE[ph];
+
+    els.encAbText.textContent = "A = " + abNow[0] + ", B = " + abNow[1];
+    els.encCntText.textContent = "c = " + c + " (faz " + ph + ")";
+
+    var plotX = 22;
+    var plotW = Math.max(40, w - plotX - 8);
+    var trackH = 22;
+    var yA0 = 26;
+    var yA1 = yA0 - trackH;
+    var yB0 = 60;
+    var yB1 = yB0 - trackH;
+
+    function countToX(u) {
+      return plotX + ((u - (cFloat - 8)) / 16) * plotW;
+    }
+
+    ctx.fillStyle = "#111827";
+    ctx.font = "700 11px ui-monospace, Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("A", 4, (yA0 + yA1) * 0.5);
+    ctx.fillText("B", 4, (yB0 + yB1) * 0.5);
+
+    var kStart = Math.floor(cFloat - 8);
+    var kEnd = Math.floor(cFloat + 8);
+
+    ctx.strokeStyle = "#e5e7eb";
+    ctx.lineWidth = 1;
+    for (var kg = kStart + 1; kg <= kEnd; kg++) {
+      var gx = countToX(kg);
+      if (gx >= plotX && gx <= plotX + plotW) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 4);
+        ctx.lineTo(gx, yB0 + 4);
+        ctx.stroke();
+        if (((kg % 4) + 4) % 4 === 0) {
+          ctx.fillStyle = "#64748b";
+          ctx.font = "10px ui-monospace, Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(String(kg), gx, yB0 + 6);
+        }
+      }
+    }
+
+    function drawChannel(channelIdx, yLow, yHigh, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      var prevBit = null;
+      for (var k = kStart; k <= kEnd; k++) {
+        var x0 = Math.max(plotX, countToX(k));
+        var x1 = Math.min(plotX + plotW, countToX(k + 1));
+        if (x1 <= x0) {
+          continue;
+        }
+        var bit = AB_TABLE[((k % 4) + 4) % 4][channelIdx];
+        var y = bit ? yHigh : yLow;
+        if (prevBit === null) {
+          ctx.moveTo(x0, y);
+        } else if (bit !== prevBit) {
+          ctx.lineTo(x0, y);
+        }
+        ctx.lineTo(x1, y);
+        prevBit = bit;
+      }
+      ctx.stroke();
+    }
+
+    drawChannel(0, yA0, yA1, "#1d4ed8");
+    drawChannel(1, yB0, yB1, "#0f766e");
+
+    var midX = plotX + plotW * 0.5;
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(midX, 2);
+    ctx.lineTo(midX, yB0 + 4);
+    ctx.stroke();
+  }
+
+  function updateReadouts(smp) {
+    var modeName = MODE_NAMES[smp.mode] || smp.mode;
+    els.modeBadge.textContent = "Mod: " + modeName;
+
+    if (smp.mode === "ALL") {
+      els.refLabel.textContent = "Referanslar";
+      els.refVal.textContent =
+        smp.posRef.toFixed(2) + " tur · " +
+        smp.velRef.toFixed(1) + " tur/s · " +
+        smp.accRef.toFixed(0) + " tur/s²";
+    } else if (smp.mode === "01") {
+      els.refLabel.textContent = "Konum referansı";
+      els.refVal.textContent = smp.posRef.toFixed(4) + " tur";
+    } else if (smp.mode === "10") {
+      els.refLabel.textContent = "Hız referansı";
+      els.refVal.textContent = smp.velRef.toFixed(2) + " tur/s";
+    } else if (smp.mode === "11") {
+      els.refLabel.textContent = "İvme referansı";
+      els.refVal.textContent = smp.accRef.toFixed(1) + " tur/s²";
+    } else {
+      els.refLabel.textContent = "Referans";
+      els.refVal.textContent = "— (kapalı)";
+    }
+
+    els.posVal.textContent = smp.posMeas.toFixed(4);
+    els.plantPosVal.textContent = "plant: " + smp.plantPos.toFixed(4);
+    els.velVal.textContent = smp.velMeas.toFixed(2);
+    els.plantVelVal.textContent = "plant: " + smp.plantVel.toFixed(2);
+    els.accVal.textContent = smp.accMeas.toFixed(1);
+    els.ucmdVal.textContent = smp.uCmd.toFixed(3) + " / " + (smp.uCmd * 12).toFixed(2) + " V";
+  }
+
+  function renderAll() {
+    var scen = getScenario(state.scenId);
+    if (!scen) {
+      return;
+    }
+    var smp = sampleAt(scen, state.t);
+    els.slider.value = String(state.t);
+    els.timeReadout.textContent = "t = " + (state.t * 1000).toFixed(1) + " ms";
+    updateReadouts(smp);
+    renderMotor(smp);
+    renderEncoder(smp);
+    renderPlots(scen, smp);
+  }
+
+  function setPlaying(playing) {
+    state.playing = playing;
+    els.btnPlay.textContent = playing ? "Durdur" : "Oynat";
+    els.btnPlay.setAttribute("aria-pressed", playing ? "true" : "false");
+    if (playing) {
+      state.lastFrameMs = performance.now();
+      if (!state.rafId) {
+        state.rafId = requestAnimationFrame(onFrame);
+      }
+    } else if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = 0;
+    }
+  }
+
+  function onFrame(nowMs) {
+    state.rafId = 0;
+    if (!state.playing) {
+      return;
+    }
+    var dtReal = Math.min(0.1, Math.max(0, (nowMs - state.lastFrameMs) / 1000));
+    state.lastFrameMs = nowMs;
+    state.t += dtReal * state.speed;
+    if (state.t >= state.tMax) {
+      state.t = state.tMax;
+      renderAll();
+      setPlaying(false);
+      return;
+    }
+    renderAll();
+    state.rafId = requestAnimationFrame(onFrame);
+  }
+
+  function selectScenario(id) {
+    var scen = getScenario(id);
+    if (!scen) {
+      return;
+    }
+    setPlaying(false);
+    state.scenId = id;
+    state.t = 0;
+    state.tMax = Math.max(1e-6, scen.t[scen.t.length - 1]);
+    state.plotsDirty = true;
+
+    els.slider.min = "0";
+    els.slider.max = String(state.tMax);
+    els.slider.step = "0.0001";
+    els.slider.value = "0";
+
+    for (var i = 0; i < els.scenBtns.length; i++) {
+      var btn = els.scenBtns[i];
+      btn.setAttribute("aria-pressed", btn.dataset.scenario === id ? "true" : "false");
+    }
+    renderAll();
+  }
+
+  function selectSpeed(spd) {
+    state.speed = spd;
+    for (var i = 0; i < els.speedBtns.length; i++) {
+      var btn = els.speedBtns[i];
+      btn.setAttribute("aria-pressed", Number(btn.dataset.speed) === spd ? "true" : "false");
+    }
+  }
+
+  function togglePlay() {
+    if (!state.playing && state.t >= state.tMax - 1e-7) {
+      state.t = 0;
+    }
+    setPlaying(!state.playing);
+  }
+
+  function stepTime(deltaSec) {
+    setPlaying(false);
+    state.t = Math.min(state.tMax, Math.max(0, state.t + deltaSec));
+    renderAll();
+  }
+
+  function scrubFromPointer(clientX) {
+    if (!state.layout) {
+      return;
+    }
+    var rect = els.plotsCanvas.getBoundingClientRect();
+    var x = clientX - rect.left;
+    var frac = (x - state.layout.plotX) / state.layout.plotW;
+    frac = Math.min(1, Math.max(0, frac));
+    state.t = frac * state.tMax;
+    renderAll();
+  }
+
+  function bindEvents() {
+    for (var i = 0; i < els.scenBtns.length; i++) {
+      els.scenBtns[i].addEventListener("click", function () {
+        selectScenario(this.dataset.scenario);
+      });
+    }
+
+    for (var j = 0; j < els.speedBtns.length; j++) {
+      els.speedBtns[j].addEventListener("click", function () {
+        selectSpeed(Number(this.dataset.speed));
+      });
+    }
+
+    els.btnPlay.addEventListener("click", togglePlay);
+
+    els.btnReset.addEventListener("click", function () {
+      setPlaying(false);
+      state.t = 0;
+      renderAll();
+    });
+
+    els.slider.addEventListener("input", function () {
+      setPlaying(false);
+      state.t = Math.min(state.tMax, Math.max(0, Number(this.value)));
+      renderAll();
+    });
+
+    els.plotsCanvas.addEventListener("pointerdown", function (e) {
+      state.scrubbing = true;
+      setPlaying(false);
+      if (els.plotsCanvas.setPointerCapture) {
+        els.plotsCanvas.setPointerCapture(e.pointerId);
+      }
+      scrubFromPointer(e.clientX);
+    });
+
+    els.plotsCanvas.addEventListener("pointermove", function (e) {
+      if (state.scrubbing) {
+        scrubFromPointer(e.clientX);
+      }
+    });
+
+    els.plotsCanvas.addEventListener("pointerup", function () {
+      state.scrubbing = false;
+    });
+
+    els.plotsCanvas.addEventListener("pointercancel", function () {
+      state.scrubbing = false;
+    });
+
+    window.addEventListener("keydown", function (e) {
+      if (e.code === "Space" || e.key === " ") {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        stepTime(e.shiftKey ? 0.01 : 0.001);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        stepTime(e.shiftKey ? -0.01 : -0.001);
+      }
+    });
+
+    // Stop a focused button from also firing on Space (the key toggles playback).
+    window.addEventListener("keyup", function (e) {
+      if (e.code === "Space" || e.key === " ") {
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener("resize", function () {
+      state.plotsDirty = true;
+      renderAll();
+    });
+
+    if (typeof ResizeObserver === "function") {
+      var ro = new ResizeObserver(function () {
+        if (!state.layout) {
+          return;
+        }
+        var rect = els.plotsCanvas.getBoundingClientRect();
+        if (Math.floor(rect.width) !== state.layout.w || Math.floor(rect.height) !== state.layout.h) {
+          state.plotsDirty = true;
+          renderAll();
+        }
+      });
+      ro.observe(els.plotsCanvas.parentElement);
+    }
+  }
+
+  function init() {
+    if (!hasValidData()) {
+      els.noData.classList.remove("hidden");
+      els.playerBar.classList.add("hidden");
+      els.workspace.classList.add("hidden");
+      return;
+    }
+    bindEvents();
+    selectSpeed(0.1);
+    selectScenario("1");
+  }
+
+  init();
+}());
+</script>
+</body>
+</html>
